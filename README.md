@@ -2,7 +2,7 @@
 
 
 
-### [⬇ DOWNLOAD THE LATEST VERSION FOR WINDOWS](https://github.com/officialcyberleek/Infinite-AI-Setup/releases/latest/download/Infinite-AI-Setup.exe)
+### [⬇ DOWNLOAD THE LATEST VERSION FOR WINDOWS](https://github.com/InfiniteAIByVoidScripts/Infinite-AI-Setup/releases/latest/download/Infinite-AI-Setup.exe)
 
 
 
