@@ -51,4 +51,31 @@ INFINITE AI is built around one idea:
 
 **AI should belong to everyone, not just those who can afford it.**
 
+## Current version: 0.3.23
+
+**What's new**
+
+* **Guided first-launch setup** in six short stages: AI provider and model (with a real test request), file access, integrations, permissions and a final check. Setup only reports complete when the required checks pass.
+* **A one-minute tutorial** of eight short steps. Skip it at any time and reopen it from the **?** button or Settings.
+* **System Check**: real end-to-end checks of storage, settings, the AI provider, a model request, file access, MCP, Roblox Studio, Blender, Computer Control, execution verification and a real agent task. Each check shows its evidence and can be retried.
+* **Computer Control stays OFF** until you switch it on yourself.
+
+Full release notes: [Releases](https://github.com/InfiniteAIByVoidScripts/Infinite-AI-Setup/releases).
+
+## Install, update and uninstall
+
+**Requirements:** Windows 10 or 11 (64-bit). WebView2 is installed automatically if missing.
+
+* **Install:** run `Infinite-AI-Setup.exe`. It installs for your Windows user only, in `%LOCALAPPDATA%\INFINITE AI`, and does not need administrator rights for the app itself. The setup window also installs what INFINITE AI needs (Docker Desktop, Git, Node.js) and downloads FreeLLMAPI; Windows may ask you to approve those installers.
+* **Update:** INFINITE AI checks for updates when it starts and asks before installing. You can also run the newest `Infinite-AI-Setup.exe` over an installed copy. Your settings, conversations, projects and saved key are kept.
+* **Uninstall:** Windows Settings > Apps > INFINITE AI > Uninstall. Your settings and conversations are kept unless you tick the option to delete the app data. Docker Desktop, Git and Node.js are not removed.
+
+**Verify your download (optional):** each release includes `SHA256SUMS.txt`. In PowerShell:
+
+```powershell
+Get-FileHash .\Infinite-AI-Setup.exe -Algorithm SHA256
+```
+
+The hash must match the one in `SHA256SUMS.txt` (listed under the versioned file name, e.g. `Infinite-AI_0.3.23_x64-setup.exe`; it is the same file).
+
 **Built by VOID SCRIPTS.**
