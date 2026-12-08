@@ -51,14 +51,15 @@ INFINITE AI is built around one idea:
 
 **AI should belong to everyone, not just those who can afford it.**
 
-## Current version: 0.3.23
+## Current version: 0.3.24
 
 **What's new**
 
-* **Guided first-launch setup** in six short stages: AI provider and model (with a real test request), file access, integrations, permissions and a final check. Setup only reports complete when the required checks pass.
-* **A one-minute tutorial** of eight short steps. Skip it at any time and reopen it from the **?** button or Settings.
-* **System Check**: real end-to-end checks of storage, settings, the AI provider, a model request, file access, MCP, Roblox Studio, Blender, Computer Control, execution verification and a real agent task. Each check shows its evidence and can be retried.
-* **Computer Control stays OFF** until you switch it on yourself.
+* **Skills Marketplace community is live.** You can vote on, review, nominate, report and submit skills. Browsing and installing need no account. Community actions need a signed-in account with a confirmed e-mail address.
+* **250 skills:** 150 Official skills verified by VOID SCRIPTS and 100 Community skills.
+* **Checked results:** tasks in Roblox Studio, Blender and project files are read back after they run, so INFINITE AI only reports a change it can confirm.
+* **Roblox MCP permission settings**, including a separate switch for Studio input control (off by default).
+* **Computer Control stays OFF** until you switch it on. While it is off, nothing runs on your computer.
 
 Full release notes: [Releases](https://github.com/InfiniteAIByVoidScripts/Infinite-AI-Setup/releases).
 
@@ -76,6 +77,6 @@ Full release notes: [Releases](https://github.com/InfiniteAIByVoidScripts/Infini
 Get-FileHash .\Infinite-AI-Setup.exe -Algorithm SHA256
 ```
 
-The hash must match the one in `SHA256SUMS.txt` (listed under the versioned file name, e.g. `Infinite-AI_0.3.23_x64-setup.exe`; it is the same file).
+The hash must match the one in `SHA256SUMS.txt` (listed under the versioned file name, e.g. `Infinite-AI_0.3.24_x64-setup.exe`; it is the same file).
 
 **Built by VOID SCRIPTS.**
