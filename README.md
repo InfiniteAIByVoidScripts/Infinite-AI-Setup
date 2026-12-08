@@ -4,6 +4,8 @@
 
 ### [⬇ DOWNLOAD THE LATEST VERSION FOR WINDOWS](https://github.com/InfiniteAIByVoidScripts/Infinite-AI-Setup/releases/latest/download/Infinite-AI-Setup.exe)
 
+**Official website:** [infiniteaibyvoidscripts.github.io](https://infiniteaibyvoidscripts.github.io/) (guides, FAQ, troubleshooting and downloads)
+
 
 
 **One workspace. Multiple AI models. Limitless possibilities.**
@@ -59,7 +61,9 @@ INFINITE AI is built around one idea:
 * **250 skills:** 150 Official skills verified by VOID SCRIPTS and 100 Community skills.
 * **Checked results:** tasks in Roblox Studio, Blender and project files are read back after they run, so INFINITE AI only reports a change it can confirm.
 * **Roblox MCP permission settings**, including a separate switch for Studio input control (off by default).
-* **Computer Control stays OFF** until you switch it on. While it is off, nothing runs on your computer.
+* **Computer Control is a permission switch.** It stays OFF until you switch it on, and switching it on starts nothing. A session opens only when a task needs your desktop, shows a small top right panel with a blue outline, a blue pointer ring and a bar with Pause and Stop, and ends when the task ends, when you press Stop, when you switch it off or when you close the app.
+* **Spelling fixes in the chat box:** right-click a word with a red underline to pick the correct spelling.
+* **Official website:** guides, FAQ and troubleshooting at https://infiniteaibyvoidscripts.github.io/
 
 Full release notes: [Releases](https://github.com/InfiniteAIByVoidScripts/Infinite-AI-Setup/releases).
 
@@ -80,3 +84,5 @@ Get-FileHash .\Infinite-AI-Setup.exe -Algorithm SHA256
 The hash must match the one in `SHA256SUMS.txt` (listed under the versioned file name, e.g. `Infinite-AI_0.3.24_x64-setup.exe`; it is the same file).
 
 **Built by VOID SCRIPTS.**
+
+[Official website](https://infiniteaibyvoidscripts.github.io/) · [Discord](https://discord.gg/TV4QpdKA4q) · [All releases](https://github.com/InfiniteAIByVoidScripts/Infinite-AI-Setup/releases)
