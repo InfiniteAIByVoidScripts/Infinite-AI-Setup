@@ -53,9 +53,17 @@ INFINITE AI is built around one idea:
 
 **AI should belong to everyone, not just those who can afford it.**
 
-## Current version: 0.3.24
+## Current version: 0.3.25
 
 **What's new**
+
+* **Rate limits no longer stop your work.** When a model hits its rate limit, INFINITE AI waits out the provider's cooldown and tries again. After 3 rate limits in a row it switches to another eligible model and carries on with the same task.
+* **Tasks are kept, not lost.** If every eligible model is at its limit, the task pauses and says when it can continue, then continues on its own. Agent runs resume from their last step, also after INFINITE AI restarts.
+* **Retry always sends the request**, even while models are cooling down, and never sends your message twice.
+* **Model profiles:** Infinite Max (the strongest ready model), Infinite Pro (picks the right model for each task) and Infinite Fast (the quickest ready model).
+* **Settings > Model recovery:** turn failover on or off, choose how many rate limits come before a switch, pick the eligible fallback models and turn automatic continuation on or off. Everything is on by default.
+
+**Also in 0.3.24**
 
 * **Skills Marketplace community is live.** You can vote on, review, nominate, report and submit skills. Browsing and installing need no account. Community actions need a signed-in account with a confirmed e-mail address.
 * **250 skills:** 150 Official skills verified by VOID SCRIPTS and 100 Community skills.
@@ -81,7 +89,7 @@ Full release notes: [Releases](https://github.com/InfiniteAIByVoidScripts/Infini
 Get-FileHash .\Infinite-AI-Setup.exe -Algorithm SHA256
 ```
 
-The hash must match the one in `SHA256SUMS.txt` (listed under the versioned file name, e.g. `Infinite-AI_0.3.24_x64-setup.exe`; it is the same file).
+The hash must match the one in `SHA256SUMS.txt` (listed under the versioned file name, e.g. `Infinite-AI_0.3.25_x64-setup.exe`; it is the same file).
 
 **Built by VOID SCRIPTS.**
 
