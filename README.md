@@ -53,25 +53,20 @@ INFINITE AI is built around one idea:
 
 **AI should belong to everyone, not just those who can afford it.**
 
-## Current version: 0.3.25
+## Current version: 0.3.33
 
-**What's new**
+**What's new in 0.3.33: setup that checks before it installs**
 
-* **Rate limits no longer stop your work.** When a model hits its rate limit, INFINITE AI waits out the provider's cooldown and tries again. After 3 rate limits in a row it switches to another eligible model and carries on with the same task.
-* **Tasks are kept, not lost.** If every eligible model is at its limit, the task pauses and says when it can continue, then continues on its own. Agent runs resume from their last step, also after INFINITE AI restarts.
-* **Retry always sends the request**, even while models are cooling down, and never sends your message twice.
-* **Model profiles:** Infinite Max (the strongest ready model), Infinite Pro (picks the right model for each task) and Infinite Fast (the quickest ready model).
-* **Settings > Model recovery:** turn failover on or off, choose how many rate limits come before a switch, pick the eligible fallback models and turn automatic continuation on or off. Everything is on by default.
+* **No more false "installation did not finish" errors.** If Docker Desktop, Git or Node.js is already on your PC and works, INFINITE AI accepts it and installs nothing. This includes Docker Desktop installed in a custom folder.
+* **Only what is missing is installed.** Something that is too old is updated only when you press Install, and INFINITE AI says why. Nothing is ever downgraded or uninstalled.
+* **Clear results:** installed, already installed, restart needed, cancelled, another installation running, or what to repair. The setup window shows the real result instead of spinning.
+* **Docker that will not start is explained:** a pending Windows restart, WSL 2 not set up yet, or virtualization turned off in the PC's firmware.
+* **Without winget** (Windows Package Manager), the publisher's own signed installer is used. ARM64 PCs get ARM64 installers.
 
-**Also in 0.3.24**
+**Also in 0.3.32**
 
-* **Skills Marketplace community is live.** You can vote on, review, nominate, report and submit skills. Browsing and installing need no account. Community actions need a signed-in account with a confirmed e-mail address.
-* **250 skills:** 150 Official skills verified by VOID SCRIPTS and 100 Community skills.
-* **Checked results:** tasks in Roblox Studio, Blender and project files are read back after they run, so INFINITE AI only reports a change it can confirm.
-* **Roblox MCP permission settings**, including a separate switch for Studio input control (off by default).
-* **Computer Control is a permission switch.** It stays OFF until you switch it on, and switching it on starts nothing. A session opens only when a task needs your desktop, shows a small top right panel with a blue outline, a blue pointer ring and a bar with Pause and Stop, and ends when the task ends, when you press Stop, when you switch it off or when you close the app.
-* **Spelling fixes in the chat box:** right-click a word with a red underline to pick the correct spelling.
-* **Official website:** guides, FAQ and troubleshooting at https://infiniteaibyvoidscripts.github.io/
+* **Phone Control:** type on your PC with your phone's own keyboard. It opens when you tap a text field (on iPhone, tap *Type here*) and closes when you tap elsewhere.
+* **Fixed** the phone picture turning black after zooming in several times. New Zoom in, Zoom out and Fit buttons, and the picture and connection recover by themselves after an interruption.
 
 Full release notes: [Releases](https://github.com/InfiniteAIByVoidScripts/Infinite-AI-Setup/releases).
 
@@ -79,7 +74,7 @@ Full release notes: [Releases](https://github.com/InfiniteAIByVoidScripts/Infini
 
 **Requirements:** Windows 10 or 11 (64-bit). WebView2 is installed automatically if missing.
 
-* **Install:** run `Infinite-AI-Setup.exe`. It installs for your Windows user only, in `%LOCALAPPDATA%\INFINITE AI`, and does not need administrator rights for the app itself. The setup window also installs what INFINITE AI needs (Docker Desktop, Git, Node.js) and downloads FreeLLMAPI; Windows may ask you to approve those installers.
+* **Install:** run `Infinite-AI-Setup.exe`. It installs for your Windows user only, in `%LOCALAPPDATA%\INFINITE AI`, and does not need administrator rights for the app itself. The setup window then checks what is already on your PC and installs only what is missing: Docker Desktop (needed for the private AI gateway), Git and Node.js (used by some features). It also downloads FreeLLMAPI. Each installer comes from its publisher and is checked for the publisher's signature. Windows may ask you to approve them. Docker Desktop often needs a Windows restart the first time; INFINITE AI carries on by itself afterwards.
 * **Update:** INFINITE AI checks for updates when it starts and asks before installing. You can also run the newest `Infinite-AI-Setup.exe` over an installed copy. Your settings, conversations, projects and saved key are kept.
 * **Uninstall:** Windows Settings > Apps > INFINITE AI > Uninstall. Your settings and conversations are kept unless you tick the option to delete the app data. Docker Desktop, Git and Node.js are not removed.
 
@@ -89,7 +84,7 @@ Full release notes: [Releases](https://github.com/InfiniteAIByVoidScripts/Infini
 Get-FileHash .\Infinite-AI-Setup.exe -Algorithm SHA256
 ```
 
-The hash must match the one in `SHA256SUMS.txt` (listed under the versioned file name, e.g. `Infinite-AI_0.3.25_x64-setup.exe`; it is the same file).
+The hash must match the one in `SHA256SUMS.txt` (listed under the versioned file name, e.g. `Infinite-AI_0.3.33_x64-setup.exe`; it is the same file).
 
 **Built by VOID SCRIPTS.**
 
