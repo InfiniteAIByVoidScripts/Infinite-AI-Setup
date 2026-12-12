@@ -36,22 +36,22 @@ function Screenshot([string]$Name) {
 
 $UIA = [System.Windows.Automation.AutomationElement]
 $Tree = [System.Windows.Automation.TreeScope]
-$True = [System.Windows.Automation.Condition]::TrueCondition
+$AnyCond = [System.Windows.Automation.Condition]::TrueCondition
 
 function Get-TopWindows {
-  @($UIA::RootElement.FindAll($Tree::Children, $True) | ForEach-Object {
+  @($UIA::RootElement.FindAll($Tree::Children, $AnyCond) | ForEach-Object {
     try { [pscustomobject]@{ Name = $_.Current.Name; Pid = $_.Current.ProcessId; Element = $_ } } catch { }
   })
 }
 
 function Get-Texts($Element) {
-  @($Element.FindAll($Tree::Descendants, $True) | ForEach-Object {
+  @($Element.FindAll($Tree::Descendants, $AnyCond) | ForEach-Object {
     try { "{0}|{1}" -f $_.Current.ControlType.ProgrammaticName.Replace('ControlType.', ''), $_.Current.Name } catch { }
   } | Where-Object { $_ -notmatch '\|$' })
 }
 
 function Find-Button($Element, [string]$Pattern, [switch]$AnyState) {
-  foreach ($e in $Element.FindAll($Tree::Descendants, $True)) {
+  foreach ($e in $Element.FindAll($Tree::Descendants, $AnyCond)) {
     try {
       if ($e.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and ($AnyState -or $e.Current.IsEnabled) -and $e.Current.Name -match $Pattern) { return $e }
     } catch { }
@@ -65,7 +65,7 @@ function Press($Button) {
 }
 
 function Set-Check($Element, [string]$Pattern, [bool]$On) {
-  foreach ($e in $Element.FindAll($Tree::Descendants, $True)) {
+  foreach ($e in $Element.FindAll($Tree::Descendants, $AnyCond)) {
     try {
       if ($e.Current.ControlType -eq [System.Windows.Automation.ControlType]::CheckBox -and $e.Current.Name -match $Pattern) {
         $t = $e.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
