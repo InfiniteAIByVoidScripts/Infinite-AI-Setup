@@ -37,6 +37,8 @@ jobs:
         shell: powershell
         run: |
           $t = Get-Content tests\target.json -Raw | ConvertFrom-Json
+          $key = '${{ matrix.scenario }}' + $(if ('${{ matrix.src }}' -eq 'public') { '-public' } else { '' })
+          if ($t.only -and @($t.only) -notcontains $key) { Write-Host "skipped: tests/target.json runs only $($t.only -join ', ')"; New-Item -ItemType Directory -Force test-output | Out-Null; exit 0 }
           $src = $t.source; $expect = "$($t.expect)"
           if ('${{ matrix.src }}' -eq 'public') { $src = 'public'; $expect = '' }
           if ($src -ne 'public') {

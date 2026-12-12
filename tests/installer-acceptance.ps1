@@ -92,8 +92,18 @@ if ($Scenario -eq 'upgrade') {
   $prev = Join-Path $work 'previous.exe'
   Invoke-WebRequest -Uri "https://github.com/$Repo/releases/download/$PreviousTag/Infinite-AI-Setup.exe" -OutFile $prev -UseBasicParsing
   Log "installing previous $PreviousTag silently"
+  # 0.3.33's installer also installs Docker Desktop and waits for it; 1 minute is enough here.
+  $env:INFINITE_AI_DOCKER_WAIT_MINUTES = '1'
+  $t0 = Get-Date
   $p = Start-Process -FilePath $prev -ArgumentList '/S' -Wait -PassThru
-  Log "previous install exit $($p.ExitCode); version $(& $Exe --print-version)"
+  Remove-Item Env:\INFINITE_AI_DOCKER_WAIT_MINUTES
+  Log "previous install exit $($p.ExitCode) after $([int]((Get-Date) - $t0).TotalSeconds) s; version $(& $Exe --print-version)"
+  # Use the old version once, as a customer would, so it creates its settings and database.
+  $old = Start-Process -FilePath $Exe -PassThru
+  Start-Sleep 25
+  Stop-Process -Id $old.Id -Force -ErrorAction SilentlyContinue
+  Start-Sleep 3
+  Log "previous version ran $(if ($old.HasExited) { 'and was closed' } else { '(still running)' })"
   # User data the upgrade must keep: settings, conversations database, a workspace file.
   New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
   $marker = Join-Path $DataDir 'acceptance-user-file.txt'
@@ -179,9 +189,10 @@ if ($Scenario -eq 'upgrade') {
   $after = Get-ChildItem -LiteralPath $DataDir -Recurse -File | ForEach-Object { "{0} {1}" -f $_.FullName.Substring($DataDir.Length), (Get-Sha $_.FullName) }
   $after | Set-Content (Join-Path $script:Out 'data-after.txt')
   $markerKept = (Get-Content -LiteralPath (Join-Path $DataDir 'acceptance-user-file.txt') -ErrorAction SilentlyContinue) -match '^kept'
-  $db = @($before | Where-Object { $_ -match 'sqlite3 ' })
+  $db = @($before | Where-Object { $_ -match '\.(sqlite3|sqlite|db) ' })
+  if ($db.Count -eq 0) { Log 'no database before the upgrade' }
   $dbKept = @($db | Where-Object { $after -contains $_ }).Count -eq $db.Count
-  if ($markerKept -and $dbKept) { Result '[upgrade] User data kept (file and database unchanged)' 'PASS' "$($db.Count) database file(s) identical" }
+  if ($markerKept -and $dbKept -and $db.Count -gt 0) { Result '[upgrade] User data kept (file and database unchanged)' 'PASS' "$($db.Count) database file(s) identical" }
   else { Result '[upgrade] User data kept (file and database unchanged)' 'FAIL' "marker $markerKept, database identical $dbKept" }
 }
 
