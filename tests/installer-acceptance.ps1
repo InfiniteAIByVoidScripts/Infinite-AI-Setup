@@ -97,7 +97,7 @@ if ($Scenario -eq 'upgrade') {
   $t0 = Get-Date
   $p = Start-Process -FilePath $prev -ArgumentList '/S' -Wait -PassThru
   Remove-Item Env:\INFINITE_AI_DOCKER_WAIT_MINUTES
-  Log "previous install exit $($p.ExitCode) after $([int]((Get-Date) - $t0).TotalSeconds) s; version $(& $Exe --print-version)"
+  Log "previous install exit $($p.ExitCode) after $([int]((Get-Date) - $t0).TotalSeconds) s; version $((& $Exe --print-version | Out-String).Trim())"
   # Use the old version once, as a customer would, so it creates its settings and database.
   $old = Start-Process -FilePath $Exe -PassThru
   Start-Sleep 25

@@ -142,7 +142,10 @@ function Invoke-Wizard([string]$Exe, [int]$Minutes = 40, [string]$MessageBoxAnsw
   $clicks = 0
   while (-not $proc.HasExited -and (Get-Date) -lt $deadline) {
     Start-Sleep -Seconds 2
-    foreach ($top in [IaiWin]::TopWindows($proc.Id)) {
+    # On an upgrade the wizard hides itself and runs the installed version's uninstaller, a separate
+    # process with its own wizard; a person clicks through that one too (app data stays unticked).
+    $pids = @($proc.Id) + @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^(uninstall|Un_[A-Z]|Au_)$' } | ForEach-Object Id)
+    foreach ($top in @($pids | ForEach-Object { [IaiWin]::TopWindows($_) })) {
       $title = [IaiWin]::Title($top)
       $c = Get-Controls $top
       $visible = @($c | Where-Object { $_.Visible -and $_.Text })
@@ -168,7 +171,7 @@ function Invoke-Wizard([string]$Exe, [int]$Minutes = 40, [string]$MessageBoxAnsw
         }
         continue
       }
-      $next = $buttons | Where-Object { $_.Enabled -and $_.Text -match '^(Next|Install|Finish|Close)' } | Select-Object -First 1
+      $next = $buttons | Where-Object { $_.Enabled -and $_.Text -match '^(Next|Install|Uninstall|Finish|Close)' } | Select-Object -First 1
       if ($next) {
         if ($next.Text -match '^Finish') {
           foreach ($cb in @($buttons | Where-Object { $_.Text -match 'run INFINITE AI|desktop shortcut' })) {
