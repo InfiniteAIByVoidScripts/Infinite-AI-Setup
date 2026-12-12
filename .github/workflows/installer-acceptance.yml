@@ -1,43 +1,46 @@
 name: Installer acceptance test
 # Runs the public installer (or a candidate build) on fresh GitHub-hosted Windows VMs, clicking
 # through the setup wizard like a person, then opens the app and checks its interface loads.
+# What to test is in tests/target.json: "source" is "public" (the website's Download button and
+# the GitHub "latest" link) or a release tag (a draft candidate) whose Infinite-AI-Setup.exe is tested.
 on:
-  workflow_dispatch:
-    inputs:
-      source:
-        description: "'public' (website + GitHub latest) or a release tag whose Infinite-AI-Setup.exe to test"
-        default: public
-      expect_version:
-        description: Version the installer must carry (optional)
-        default: ''
   push:
     branches: [installer-acceptance]
+  workflow_dispatch:
 permissions:
-  contents: read
+  contents: write   # read draft candidate releases; nothing is written
 jobs:
   install:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-11-arm, windows-2025, windows-2022]
-        scenario: [fresh]
+        include:
+          - { os: windows-11-arm, scenario: fresh }
+          - { os: windows-2025, scenario: fresh }
+          - { os: windows-2022, scenario: fresh }
+          - { os: windows-2022, scenario: no-webview2 }
+          - { os: windows-2025, scenario: upgrade }
+          - { os: windows-2025, scenario: interrupted }
+          - { os: windows-2022, scenario: offline }
+          - { os: windows-2025, scenario: standard-user }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     env:
       IAI_TEST_OUT: ${{ github.workspace }}\test-output
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - name: Run installer test (${{ matrix.scenario }})
         shell: powershell
         run: |
-          $src = '${{ github.event.inputs.source }}'; if (-not $src) { $src = 'public' }
+          $t = Get-Content tests\target.json -Raw | ConvertFrom-Json
+          $src = $t.source
           if ($src -ne 'public') {
             gh release download $src --repo $env:GITHUB_REPOSITORY --pattern Infinite-AI-Setup.exe --dir "$env:RUNNER_TEMP\cand"
+            if ($LASTEXITCODE -ne 0) { throw "could not download candidate $src" }
             $src = "$env:RUNNER_TEMP\cand\Infinite-AI-Setup.exe"
           }
-          .\tests\installer-acceptance.ps1 -Source $src -Scenario '${{ matrix.scenario }}' -ExpectVersion '${{ github.event.inputs.expect_version }}'
-        env:
-          GH_TOKEN: ${{ github.token }}
+          .\tests\installer-acceptance.ps1 -Source $src -Scenario '${{ matrix.scenario }}' -ExpectVersion "$($t.expect)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

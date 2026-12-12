@@ -72,11 +72,38 @@ Full release notes: [Releases](https://github.com/InfiniteAIByVoidScripts/Infini
 
 ## Install, update and uninstall
 
-**Requirements:** Windows 10 or 11 (64-bit). WebView2 is installed automatically if missing.
+**Requirements:** Windows 10 or 11, 64-bit (ARM64 PCs run it under Windows' x64 emulation). About 300 MB of free space. No administrator rights and no developer tools (Node.js, Git, PowerShell knowledge) are needed.
 
-* **Install:** run `Infinite-AI-Setup.exe`. It installs for your Windows user only, in `%LOCALAPPDATA%\INFINITE AI`, and does not need administrator rights for the app itself. The setup window then checks what is already on your PC and installs only what is missing: Docker Desktop (needed for the private AI gateway), Git and Node.js (used by some features). It also downloads FreeLLMAPI. Each installer comes from its publisher and is checked for the publisher's signature. Windows may ask you to approve them. Docker Desktop often needs a Windows restart the first time; INFINITE AI carries on by itself afterwards.
+* **Install:** run `Infinite-AI-Setup.exe`. It installs INFINITE AI for your Windows user only, in `%LOCALAPPDATA%\INFINITE AI`, adds Microsoft's WebView2 Runtime if Windows does not have it (internet needed for that), checks that the installed program starts, and then opens INFINITE AI. That is all the installer does: it takes about a minute.
+* **First start:** INFINITE AI's setup screen walks you through the AI gateway. It runs on Docker Desktop, which INFINITE AI offers to install for you (Docker Desktop asks Windows for permission and often needs one restart; INFINITE AI carries on by itself afterwards). Anything already installed and working is used as it is. Git and Node.js are optional and offered later in Settings, only if you want the features that use them.
 * **Update:** INFINITE AI checks for updates when it starts and asks before installing. You can also run the newest `Infinite-AI-Setup.exe` over an installed copy. Your settings, conversations, projects and saved key are kept.
-* **Uninstall:** Windows Settings > Apps > INFINITE AI > Uninstall. Your settings and conversations are kept unless you tick the option to delete the app data. Docker Desktop, Git and Node.js are not removed.
+* **Uninstall:** Windows Settings > Apps > INFINITE AI > Uninstall. Your settings and conversations are kept unless you tick the option to delete the app data. Docker Desktop is not removed.
+
+## If installation or start-up fails
+
+**"Windows protected your PC" (SmartScreen).** INFINITE AI does not have a code-signing certificate yet, so Windows does not know the publisher. If you downloaded it from this page, select **More info**, then **Run anyway**. Your browser may also say the file "isn't commonly downloaded": choose **Keep**.
+
+**"Smart App Control blocked an app" / "part of this app has been blocked".** Smart App Control (Windows 11) blocks every program without a trusted code signature, and it has no "run anyway" option. Until INFINITE AI is code-signed or available from the Microsoft Store, the only way is to turn Smart App Control off (Windows Security > App & browser control > Smart App Control settings > Off). That is your decision: it lowers a protection, and it cannot be turned back on without resetting Windows.
+
+**Security software removed or blocked the program.** Error codes `IAI-E201` (file missing) or `IAI-E202` (program blocked) appear in the installer. Allow INFINITE AI in your security software (check its quarantine), then run the installer again.
+
+**INFINITE AI does not open, or shows an error code.** Every start-up problem now shows a message with a code:
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `IAI-E101` | Microsoft Edge WebView2 Runtime missing or broken | Install it from [Microsoft](https://go.microsoft.com/fwlink/p/?LinkId=2124703), then open INFINITE AI again |
+| `IAI-E102` | INFINITE AI cannot write its data folder | Allow it in Controlled folder access / your security software |
+| `IAI-E103`, `IAI-E104` | Start-up failed | Run the installer again (your data is kept); if it happens again, send us the report below |
+| `IAI-E200` | Windows is older than Windows 10 | Windows 10 or 11 is required |
+| `IAI-E203` | Old copy still running during installation | Close INFINITE AI completely and run the installer again |
+
+**Send us a report.** In INFINITE AI: Settings > System Check > **Diagnostic report** saves a text file to your Downloads folder. If INFINITE AI does not open at all, open PowerShell (Start > type *PowerShell* > Enter) and paste:
+
+```powershell
+irm https://raw.githubusercontent.com/InfiniteAIByVoidScripts/Infinite-AI-Setup/main/diagnose.ps1 | iex
+```
+
+It only reads (Windows version, WebView2, Smart App Control, the installer's log) and saves `INFINITE-AI-install-check.txt` to your Desktop with your user name removed. Nothing is sent anywhere; read it, then share it on [Discord](https://discord.gg/TV4QpdKA4q) if you want help.
 
 **Verify your download (optional):** each release includes `SHA256SUMS.txt`. In PowerShell:
 

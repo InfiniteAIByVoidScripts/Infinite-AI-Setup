@@ -40,7 +40,8 @@ function Get-PublicInstaller {
   Invoke-WebRequest -Uri "https://github.com/$Repo/releases/latest/download/Infinite-AI-Setup.exe" -OutFile $fromGh -UseBasicParsing -TimeoutSec 600
   $sums = (Invoke-WebRequest -Uri "https://github.com/$Repo/releases/latest/download/SHA256SUMS.txt" -UseBasicParsing -TimeoutSec 60).Content
   if ($sums -is [byte[]]) { $sums = [Text.Encoding]::UTF8.GetString($sums) }
-  $want = ([regex]::Match($sums, '(?im)^([0-9a-f]{64})\s+\*?Infinite-AI-Setup\.exe\s*$')).Groups[1].Value.ToLower()
+  # Listed as Infinite-AI-Setup.exe and/or the versioned name (the same file).
+  $want = ([regex]::Match($sums, '(?im)^([0-9a-f]{64})\s+\*?Infinite-AI(-Setup|_[\d.]+_x64-setup)\.exe\s*$')).Groups[1].Value.ToLower()
   $a = Get-Sha $fromSite; $b = Get-Sha $fromGh
   Log "website file $a ($((Get-Item $fromSite).Length) bytes); GitHub file $b ($((Get-Item $fromGh).Length) bytes); SHA256SUMS.txt $want"
   if ($a -eq $b -and $b -eq $want) { Result 'Website and GitHub downloads identical, SHA-256 matches SHA256SUMS.txt' 'PASS' $b }
@@ -101,6 +102,40 @@ if ($Scenario -eq 'upgrade') {
   $before | Set-Content (Join-Path $script:Out 'data-before.txt')
 }
 
+# ---- Standard (non-administrator) Windows account --------------------------------------------------
+# A throw-away local account on this throw-away VM. The installer runs as that user, silently (a
+# wizard cannot be clicked in another user's session), and must install into that user's profile
+# without administrator rights.
+if ($Scenario -eq 'standard-user') {
+  $name = 'iaistd'
+  $pw = 'Iai-' + [guid]::NewGuid().ToString('N').Substring(0, 14) + '!a1'
+  & net.exe user $name $pw /add /y | Out-Null
+  $isAdmin = (& net.exe localgroup Administrators) -match "^$name$"
+  Log "standard user created; in Administrators: $([bool]$isAdmin)"
+  $cred = New-Object System.Management.Automation.PSCredential($name, (ConvertTo-SecureString $pw -AsPlainText -Force))
+  $dir = 'C:\iai-std'; New-Item -ItemType Directory -Force $dir | Out-Null
+  Copy-Item $installer (Join-Path $dir 'setup.exe') -Force
+  & icacls.exe $dir /grant "${name}:(OI)(CI)RX" | Out-Null
+  $p = Start-Process -FilePath (Join-Path $dir 'setup.exe') -ArgumentList '/S' -Credential $cred -LoadUserProfile -WorkingDirectory $dir -Wait -PassThru
+  $uexe = "C:\Users\$name\AppData\Local\INFINITE AI\infinite-ai.exe"
+  $ulog = "C:\Users\$name\AppData\Roaming\com.voidscripts.infiniteai\logs\install.log"
+  Log "standard-user install exit $($p.ExitCode); exe $(Test-Path $uexe)"
+  $vout = Join-Path $dir 'ver.txt'
+  $q = Start-Process -FilePath $uexe -ArgumentList '--print-version' -Credential $cred -WorkingDirectory $dir -RedirectStandardOutput $vout -Wait -PassThru -ErrorAction SilentlyContinue
+  $v = if (Test-Path $vout) { (Get-Content $vout -Raw).Trim() } else { '' }
+  if (Test-Path $ulog) { Copy-Item $ulog (Join-Path $script:Out 'standard-user-install.log') }
+  $logText = if (Test-Path $ulog) { Get-Content $ulog -Raw } else { '' }
+  if (-not $isAdmin -and $p.ExitCode -eq 0 -and (Test-Path $uexe) -and $v -and ($logText -match 'result ok')) {
+    Result '[standard-user] Installs without administrator rights; program starts' 'PASS' "version $v; install.log result ok"
+  } else {
+    Result '[standard-user] Installs without administrator rights; program starts' 'FAIL' "admin $([bool]$isAdmin), exit $($p.ExitCode), exe $(Test-Path $uexe), version '$v', log: $(($logText -split "`n" | Select-Object -Last 3) -join ' / ')"
+  }
+  & net.exe user $name /delete | Out-Null
+  $script:Results | Format-Table -AutoSize | Out-String -Width 300 | Write-Host
+  if (@($script:Results | Where-Object Result -eq 'FAIL').Count -gt 0) { exit 1 }
+  exit 0
+}
+
 # ---- 3. Install --------------------------------------------------------------------------------
 $started = Get-Date
 if ($Scenario -eq 'interrupted') {
@@ -131,6 +166,12 @@ if ($installed) {
   if ($ExpectVersion -and $v -ne $ExpectVersion) { Result "[$Scenario] Installed version" 'FAIL' "found $v" } else { Result "[$Scenario] Installed version" 'PASS' $v }
   $logs = Join-Path $DataDir 'logs'
   if (Test-Path $logs) { Copy-Item -Path (Join-Path $logs '*') -Destination $script:Out -ErrorAction SilentlyContinue }
+  $il = Join-Path $logs 'install.log'
+  if (Test-Path $il) {
+    $t = Get-Content $il -Raw
+    if ($t -match 'result ok') { Result "[$Scenario] Installer verified its own work (install.log result ok)" 'PASS' ((($t -split "`n") | Where-Object { $_ -match 'stage|WebView2|program starts' }) -join ' / ') }
+    else { Result "[$Scenario] Installer verified its own work (install.log result ok)" 'FAIL' $t }
+  }
 }
 
 # ---- 4. Upgrade: user data kept ------------------------------------------------------------------
