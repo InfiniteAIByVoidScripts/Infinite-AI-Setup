@@ -110,7 +110,16 @@ public static class IaiWin {
     EnumChildWindows(top, (h, l) => { r.Add(Cls(h) + "|" + Txt(h).Replace("\r", " ").Replace("\n", " ") + "|" + IsWindowEnabled(h) + "|" + IsWindowVisible(h) + "|" + h.ToInt64()); return true; }, IntPtr.Zero);
     return r;
   }
-  public static void Click(long h) { PostMessage(new IntPtr(h), 0x00F5, IntPtr.Zero, IntPtr.Zero); }
+  [DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr h);
+  // BM_CLICK is ignored while the dialog is not the active window (a hidden desktop, another window
+  // in front). WM_COMMAND/BN_CLICKED to the button's parent is what the dialog receives on a click.
+  public static void Click(long h) {
+    var b = new IntPtr(h);
+    int id = GetDlgCtrlID(b);
+    PostMessage(GetParent(b), 0x0111, new IntPtr(id & 0xFFFF), b);
+  }
+  public static void SetCheck(long h, bool on) { SendMessage(new IntPtr(h), 0x00F1, new IntPtr(on ? 1 : 0), IntPtr.Zero); }
   public static bool Checked(long h) { return SendMessage(new IntPtr(h), 0x00F0, IntPtr.Zero, IntPtr.Zero).ToInt64() == 1; }
 }
 "@
@@ -164,7 +173,7 @@ function Invoke-Wizard([string]$Exe, [int]$Minutes = 40, [string]$MessageBoxAnsw
         if ($next.Text -match '^Finish') {
           foreach ($cb in @($buttons | Where-Object { $_.Text -match 'run INFINITE AI|desktop shortcut' })) {
             $want = if ($cb.Text -match 'run INFINITE AI') { $RunAfter } else { $true }
-            if ([IaiWin]::Checked($cb.Handle) -ne $want) { [IaiWin]::Click($cb.Handle); Start-Sleep -Milliseconds 300 }
+            if ([IaiWin]::Checked($cb.Handle) -ne $want) { [IaiWin]::SetCheck($cb.Handle, $want); Start-Sleep -Milliseconds 300 }
           }
           Screenshot "$Label-finish"
         }
