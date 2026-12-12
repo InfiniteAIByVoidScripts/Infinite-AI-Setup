@@ -53,7 +53,11 @@ INFINITE AI is built around one idea:
 
 **AI should belong to everyone, not just those who can afford it.**
 
-## Current version: 0.3.34
+## Current version: 0.3.35
+
+**What's new in 0.3.35**
+
+* Updating from 0.3.33 or older now removes the old setup script that updates left behind in the INFINITE AI folder.
 
 **What's new in 0.3.34: an installer that just installs**
 
