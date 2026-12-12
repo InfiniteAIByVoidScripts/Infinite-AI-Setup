@@ -1,0 +1,45 @@
+name: Installer acceptance test
+# Runs the public installer (or a candidate build) on fresh GitHub-hosted Windows VMs, clicking
+# through the setup wizard like a person, then opens the app and checks its interface loads.
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "'public' (website + GitHub latest) or a release tag whose Infinite-AI-Setup.exe to test"
+        default: public
+      expect_version:
+        description: Version the installer must carry (optional)
+        default: ''
+  push:
+    branches: [installer-acceptance]
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-11-arm, windows-2025, windows-2022]
+        scenario: [fresh]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    env:
+      IAI_TEST_OUT: ${{ github.workspace }}\test-output
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run installer test (${{ matrix.scenario }})
+        shell: powershell
+        run: |
+          $src = '${{ github.event.inputs.source }}'; if (-not $src) { $src = 'public' }
+          if ($src -ne 'public') {
+            gh release download $src --repo $env:GITHUB_REPOSITORY --pattern Infinite-AI-Setup.exe --dir "$env:RUNNER_TEMP\cand"
+            $src = "$env:RUNNER_TEMP\cand\Infinite-AI-Setup.exe"
+          }
+          .\tests\installer-acceptance.ps1 -Source $src -Scenario '${{ matrix.scenario }}' -ExpectVersion '${{ github.event.inputs.expect_version }}'
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: result-${{ matrix.os }}-${{ matrix.scenario }}
+          path: test-output
