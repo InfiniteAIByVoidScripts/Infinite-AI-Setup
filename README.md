@@ -72,7 +72,7 @@ Full release notes: [Releases](https://github.com/InfiniteAIByVoidScripts/Infini
 
 ## Install, update and uninstall
 
-**Requirements:** Windows 10 or 11, 64-bit (ARM64 PCs run it under Windows' x64 emulation). About 300 MB of free space. No administrator rights and no developer tools (Node.js, Git, PowerShell knowledge) are needed.
+**Requirements:** Windows 10 or 11, 64-bit (ARM64 PCs run it under Windows' x64 emulation). About 50 MB of free space for INFINITE AI (Docker Desktop, used by the local AI gateway, needs several GB more). No administrator rights and no developer tools (Node.js, Git, PowerShell knowledge) are needed.
 
 * **Install:** run `Infinite-AI-Setup.exe`. It installs INFINITE AI for your Windows user only, in `%LOCALAPPDATA%\INFINITE AI`, adds Microsoft's WebView2 Runtime if Windows does not have it (internet needed for that), checks that the installed program starts, and then opens INFINITE AI. That is all the installer does: it takes about a minute.
 * **First start:** INFINITE AI's setup screen walks you through the AI gateway. It runs on Docker Desktop, which INFINITE AI offers to install for you (Docker Desktop asks Windows for permission and often needs one restart; INFINITE AI carries on by itself afterwards). Anything already installed and working is used as it is. Git and Node.js are optional and offered later in Settings, only if you want the features that use them.

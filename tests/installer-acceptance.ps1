@@ -202,6 +202,18 @@ if ($installed) {
     $r2 = Invoke-Cdp 9333 'document.body.innerText'
     "$($r2.Value)" | Set-Content (Join-Path $script:Out "$Scenario-app-text.txt") -Encoding UTF8
     Result "[$Scenario] App opens and shows its interface" 'PASS' ("{0} - {1}" -f $r2.Url, (("$($r2.Value)" -replace '\s+', ' ').Substring(0, [Math]::Min(160, "$($r2.Value)".Length))))
+    # The Diagnostic report (Settings > System Check) through the same command the button uses.
+    try {
+      $rp = Invoke-Cdp 9333 "window.__TAURI_INTERNALS__.invoke('install_diagnostics_export')"
+      $file = "$($rp.Value)"
+      if ($file -and (Test-Path -LiteralPath $file)) {
+        $body = Get-Content -LiteralPath $file -Raw
+        Copy-Item -LiteralPath $file (Join-Path $script:Out "$Scenario-diagnostic-report.txt")
+        $leak = $body -match [regex]::Escape($env:USERNAME)
+        $ok = ($body -match '== Windows') -and ($body -match 'WebView2 Runtime: .*working') -and ($body -match 'install\.log') -and -not $leak
+        Result "[$Scenario] Diagnostic report exported, redacted" $(if ($ok) { 'PASS' } else { 'FAIL' }) "$((Get-Item -LiteralPath $file).Length) bytes; user name present: $leak"
+      } else { Result "[$Scenario] Diagnostic report exported, redacted" 'FAIL' "no file: $file" }
+    } catch { Result "[$Scenario] Diagnostic report exported, redacted" 'FAIL' $_.Exception.Message }
   } else {
     $wins = (Get-TopWindows | Where-Object { $_.Pid -eq $app.Id } | ForEach-Object Name) -join ', '
     Result "[$Scenario] App opens and shows its interface" 'FAIL' "$err; windows: $wins"

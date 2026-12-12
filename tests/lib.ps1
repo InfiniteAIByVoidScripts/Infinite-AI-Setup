@@ -78,53 +78,104 @@ function Set-Check($Element, [string]$Pattern, [bool]$On) {
   return $false
 }
 
+# NSIS draws plain Win32 controls; UI Automation reports its buttons as "Pane", so the wizard is
+# driven through Win32: find the "Button" child windows by text and post BM_CLICK, as a mouse click does.
+Add-Type -TypeDefinition @"
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class IaiWin {
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr p, EnumProc cb, IntPtr l);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  static string Cls(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
+  static string Txt(IntPtr h) { var s = new StringBuilder(1024); GetWindowText(h, s, 1024); return s.ToString(); }
+  public static List<IntPtr> TopWindows(int pid) {
+    var r = new List<IntPtr>();
+    EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) r.Add(h); return true; }, IntPtr.Zero);
+    return r;
+  }
+  public static string Title(IntPtr h) { return Txt(h); }
+  // class|text|enabled|visible|handle for every child control.
+  public static List<string> Children(IntPtr top) {
+    var r = new List<string>();
+    EnumChildWindows(top, (h, l) => { r.Add(Cls(h) + "|" + Txt(h).Replace("\r", " ").Replace("\n", " ") + "|" + IsWindowEnabled(h) + "|" + IsWindowVisible(h) + "|" + h.ToInt64()); return true; }, IntPtr.Zero);
+    return r;
+  }
+  public static void Click(long h) { PostMessage(new IntPtr(h), 0x00F5, IntPtr.Zero, IntPtr.Zero); }
+  public static bool Checked(long h) { return SendMessage(new IntPtr(h), 0x00F0, IntPtr.Zero, IntPtr.Zero).ToInt64() == 1; }
+}
+"@
+
+function Get-Controls([IntPtr]$Top) {
+  @([IaiWin]::Children($Top) | ForEach-Object {
+    $f = $_ -split '\|'
+    [pscustomobject]@{ Class = $f[0]; Text = ($f[1] -replace '&', ''); Enabled = $f[2] -eq 'True'; Visible = $f[3] -eq 'True'; Handle = [long]$f[4] }
+  })
+}
+
 # Drives an NSIS wizard started from $Exe like a person would: Next, Install, then Finish.
 # Message boxes are answered with $MessageBoxAnswer (Cancel = what a user without Docker does).
-# Returns the installer's exit code and every page text it saw.
 function Invoke-Wizard([string]$Exe, [int]$Minutes = 40, [string]$MessageBoxAnswer = 'Cancel', [bool]$RunAfter = $false, [string]$Label = 'wizard') {
   $proc = Start-Process -FilePath $Exe -PassThru
   $deadline = (Get-Date).AddMinutes($Minutes)
   $seen = New-Object System.Collections.ArrayList
-  $lastPage = ''
+  $last = ''
   $boxes = 0
+  $clicks = 0
   while (-not $proc.HasExited -and (Get-Date) -lt $deadline) {
-    Start-Sleep -Seconds 3
-    $wins = Get-TopWindows | Where-Object { $_.Pid -eq $proc.Id }
-    foreach ($w in $wins) {
-      $texts = Get-Texts $w.Element
-      $page = ($texts | Where-Object { $_ -match '^(Text|Edit|List|ListItem)\|' } | Select-Object -First 40) -join "`n"
-      $sig = "$($w.Name)`n$page"
-      if ($sig -ne $lastPage) {
-        $lastPage = $sig
-        [void]$seen.Add("== window '$($w.Name)'`n" + ($texts -join "`n"))
-        Log "page: $($w.Name) :: $((($texts | Select-Object -First 12) -join ' / '))"
+    Start-Sleep -Seconds 2
+    foreach ($top in [IaiWin]::TopWindows($proc.Id)) {
+      $title = [IaiWin]::Title($top)
+      $c = Get-Controls $top
+      $visible = @($c | Where-Object { $_.Visible -and $_.Text })
+      $sig = "$title :: " + (($visible | ForEach-Object { "$($_.Class):$($_.Text)" }) -join ' / ')
+      if ($sig -ne $last) {
+        $last = $sig
+        [void]$seen.Add($sig)
+        Log "page: $sig"
         Screenshot "$Label-page"
       }
-      # A message box (no Next/Install/Finish buttons).
-      # The wizard always has a Back button (sometimes disabled); a message box never does.
-      $isWizard = [bool](Find-Button $w.Element 'Back' -AnyState)
-      $next = Find-Button $w.Element '^(Next|Install|Finish|Close)'
-      if (-not $isWizard -and (Find-Button $w.Element '^(OK|Cancel|Retry|Yes|No)$')) {
-        $boxes++
-        Log "message box: $(((Get-Texts $w.Element) -join ' / '))"
-        Screenshot "$Label-messagebox"
-        $answer = Find-Button $w.Element "^$MessageBoxAnswer$"
-        if (-not $answer) { $answer = Find-Button $w.Element '^(OK|Cancel)$' }
-        if ($answer) { Press $answer }
+      $buttons = @($c | Where-Object { $_.Class -eq 'Button' -and $_.Visible })
+      $isWizard = [bool]($buttons | Where-Object { $_.Text -match 'Back' })
+      if (-not $isWizard) {
+        $answer = $buttons | Where-Object { $_.Enabled -and $_.Text -eq $MessageBoxAnswer } | Select-Object -First 1
+        if (-not $answer) { $answer = $buttons | Where-Object { $_.Enabled -and $_.Text -match '^(OK|Cancel|Close|Yes)$' } | Select-Object -First 1 }
+        if ($answer) {
+          $boxes++
+          Log "message box '$title': $(($visible | ForEach-Object Text) -join ' / ') -> pressing $($answer.Text)"
+          Screenshot "$Label-messagebox"
+          [IaiWin]::Click($answer.Handle)
+          Start-Sleep -Seconds 2
+        }
         continue
       }
+      $next = $buttons | Where-Object { $_.Enabled -and $_.Text -match '^(Next|Install|Finish|Close)' } | Select-Object -First 1
       if ($next) {
-        if ($next.Current.Name -match '^Finish') {
-          [void](Set-Check $w.Element 'run INFINITE AI' $RunAfter)
-          [void](Set-Check $w.Element 'desktop shortcut' $true)
+        if ($next.Text -match '^Finish') {
+          foreach ($cb in @($buttons | Where-Object { $_.Text -match 'run INFINITE AI|desktop shortcut' })) {
+            $want = if ($cb.Text -match 'run INFINITE AI') { $RunAfter } else { $true }
+            if ([IaiWin]::Checked($cb.Handle) -ne $want) { [IaiWin]::Click($cb.Handle); Start-Sleep -Milliseconds 300 }
+          }
           Screenshot "$Label-finish"
         }
-        Press $next
+        $clicks++
+        Log "pressing '$($next.Text)'"
+        [IaiWin]::Click($next.Handle)
+        Start-Sleep -Seconds 2
       }
     }
   }
+  $seen -join "`n" | Set-Content -LiteralPath (Join-Path $script:Out "$Label-pages.txt") -Encoding UTF8
   if (-not $proc.HasExited) { Screenshot "$Label-timeout"; Log "wizard still open after $Minutes minutes"; return [pscustomobject]@{ Code = $null; Pages = $seen; Boxes = $boxes; TimedOut = $true } }
-  $seen -join "`n`n" | Set-Content -LiteralPath (Join-Path $script:Out "$Label-pages.txt") -Encoding UTF8
   return [pscustomobject]@{ Code = $proc.ExitCode; Pages = $seen; Boxes = $boxes; TimedOut = $false }
 }
 
@@ -136,7 +187,7 @@ function Invoke-Cdp([int]$Port, [string]$Expression) {
   $ws = New-Object System.Net.WebSockets.ClientWebSocket
   $ct = [Threading.CancellationToken]::None
   $ws.ConnectAsync([Uri]$page.webSocketDebuggerUrl, $ct).Wait(10000) | Out-Null
-  $msg = @{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $Expression; returnByValue = $true } } | ConvertTo-Json -Compress -Depth 5
+  $msg = @{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $Expression; returnByValue = $true; awaitPromise = $true } } | ConvertTo-Json -Compress -Depth 5
   $bytes = [Text.Encoding]::UTF8.GetBytes($msg)
   $ws.SendAsync((New-Object ArraySegment[byte] (, $bytes)), [System.Net.WebSockets.WebSocketMessageType]::Text, $true, $ct).Wait(10000) | Out-Null
   $buf = New-Object byte[] 1048576

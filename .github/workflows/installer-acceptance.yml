@@ -23,6 +23,9 @@ jobs:
           - { os: windows-2025, scenario: interrupted }
           - { os: windows-2022, scenario: offline }
           - { os: windows-2025, scenario: standard-user }
+          # The current public installer, for comparison (reproduces what customers get today).
+          - { os: windows-11-arm, scenario: fresh, src: public }
+          - { os: windows-2025, scenario: fresh, src: public }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     env:
@@ -34,15 +37,16 @@ jobs:
         shell: powershell
         run: |
           $t = Get-Content tests\target.json -Raw | ConvertFrom-Json
-          $src = $t.source
+          $src = $t.source; $expect = "$($t.expect)"
+          if ('${{ matrix.src }}' -eq 'public') { $src = 'public'; $expect = '' }
           if ($src -ne 'public') {
             gh release download $src --repo $env:GITHUB_REPOSITORY --pattern Infinite-AI-Setup.exe --dir "$env:RUNNER_TEMP\cand"
             if ($LASTEXITCODE -ne 0) { throw "could not download candidate $src" }
             $src = "$env:RUNNER_TEMP\cand\Infinite-AI-Setup.exe"
           }
-          .\tests\installer-acceptance.ps1 -Source $src -Scenario '${{ matrix.scenario }}' -ExpectVersion "$($t.expect)"
+          .\tests\installer-acceptance.ps1 -Source $src -Scenario '${{ matrix.scenario }}' -ExpectVersion $expect
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: result-${{ matrix.os }}-${{ matrix.scenario }}
+          name: result-${{ matrix.os }}-${{ matrix.scenario }}-${{ matrix.src || 'target' }}
           path: test-output
