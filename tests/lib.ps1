@@ -145,8 +145,8 @@ function Invoke-Wizard([string]$Exe, [int]$Minutes = 40, [string]$MessageBoxAnsw
         Screenshot "$Label-page"
       }
       $buttons = @($c | Where-Object { $_.Class -eq 'Button' -and $_.Visible })
-      # The wizard always has a Back button, hidden on its first page; message boxes never have one.
-      $isWizard = [bool]($c | Where-Object { $_.Class -eq 'Button' -and $_.Text -match 'Back' })
+      # The wizard always carries NSIS's branding label (hidden or not); message boxes never do.
+      $isWizard = [bool]($c | Where-Object { $_.Text -match 'Nullsoft Install System' -or ($_.Class -eq 'Button' -and $_.Text -match 'Back') })
       if (-not $isWizard) {
         $answer = $buttons | Where-Object { $_.Enabled -and $_.Text -eq $MessageBoxAnswer } | Select-Object -First 1
         if (-not $answer) { $answer = $buttons | Where-Object { $_.Enabled -and $_.Text -match '^(OK|Cancel|Close|Yes)$' } | Select-Object -First 1 }
