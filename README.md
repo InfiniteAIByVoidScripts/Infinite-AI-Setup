@@ -53,20 +53,15 @@ INFINITE AI is built around one idea:
 
 **AI should belong to everyone, not just those who can afford it.**
 
-## Current version: 0.3.33
+## Current version: 0.3.34
 
-**What's new in 0.3.33: setup that checks before it installs**
+**What's new in 0.3.34: an installer that just installs**
 
-* **No more false "installation did not finish" errors.** If Docker Desktop, Git or Node.js is already on your PC and works, INFINITE AI accepts it and installs nothing. This includes Docker Desktop installed in a custom folder.
-* **Only what is missing is installed.** Something that is too old is updated only when you press Install, and INFINITE AI says why. Nothing is ever downgraded or uninstalled.
-* **Clear results:** installed, already installed, restart needed, cancelled, another installation running, or what to repair. The setup window shows the real result instead of spinning.
-* **Docker that will not start is explained:** a pending Windows restart, WSL 2 not set up yet, or virtualization turned off in the PC's firmware.
-* **Without winget** (Windows Package Manager), the publisher's own signed installer is used. ARM64 PCs get ARM64 installers.
-
-**Also in 0.3.32**
-
-* **Phone Control:** type on your PC with your phone's own keyboard. It opens when you tap a text field (on iPhone, tap *Type here*) and closes when you tap elsewhere.
-* **Fixed** the phone picture turning black after zooming in several times. New Zoom in, Zoom out and Fit buttons, and the picture and connection recover by themselves after an interruption.
+* **The installer installs INFINITE AI and nothing else.** Until 0.3.33 it also downloaded and installed Docker Desktop, Git and Node.js and prepared the AI gateway before it finished, which could keep you in the installer for a long time or end with an error. Now it takes about a minute and needs no administrator rights. INFINITE AI's own setup screen then offers Docker Desktop, step by step.
+* **No more silent failures.** If INFINITE AI cannot start, it tells you why, with an error code and the fix (see below). The installer checks that the installed program starts before it says it is done.
+* **Diagnostic report:** Settings > System Check > Diagnostic report saves a report with your private details removed. Nothing is uploaded.
+* **WebView2** (the component Windows apps use to show their window) is now included in the installer instead of being downloaded during installation.
+* **Phone Control** streams much more smoothly.
 
 Full release notes: [Releases](https://github.com/InfiniteAIByVoidScripts/Infinite-AI-Setup/releases).
 
@@ -83,7 +78,7 @@ Full release notes: [Releases](https://github.com/InfiniteAIByVoidScripts/Infini
 
 **"Windows protected your PC" (SmartScreen).** INFINITE AI does not have a code-signing certificate yet, so Windows does not know the publisher. If you downloaded it from this page, select **More info**, then **Run anyway**. Your browser may also say the file "isn't commonly downloaded": choose **Keep**.
 
-**"Smart App Control blocked an app" / "part of this app has been blocked".** Smart App Control (Windows 11) blocks every program without a trusted code signature, and it has no "run anyway" option. Until INFINITE AI is code-signed or available from the Microsoft Store, the only way is to turn Smart App Control off (Windows Security > App & browser control > Smart App Control settings > Off). That is your decision: it lowers a protection, and it cannot be turned back on without resetting Windows.
+**"Smart App Control blocked an app" / "part of this app has been blocked".** Smart App Control (Windows 11) blocks every program without a trusted code signature, and it has no "run anyway" option. Until INFINITE AI is code-signed or available from the Microsoft Store, the only way is to turn Smart App Control off (Windows Security > App & browser control > Smart App Control settings > Off). That is your decision: it lowers a protection, and on some Windows versions it cannot be turned back on without resetting Windows.
 
 **Security software removed or blocked the program.** Error codes `IAI-E201` (file missing) or `IAI-E202` (program blocked) appear in the installer. Allow INFINITE AI in your security software (check its quarantine), then run the installer again.
 
@@ -111,7 +106,7 @@ It only reads (Windows version, WebView2, Smart App Control, the installer's log
 Get-FileHash .\Infinite-AI-Setup.exe -Algorithm SHA256
 ```
 
-The hash must match the one in `SHA256SUMS.txt` (listed under the versioned file name, e.g. `Infinite-AI_0.3.33_x64-setup.exe`; it is the same file).
+The hash must match the one in `SHA256SUMS.txt` (listed under the versioned file name, from 0.3.34 under both names; it is the same file).
 
 **Built by VOID SCRIPTS.**
 
