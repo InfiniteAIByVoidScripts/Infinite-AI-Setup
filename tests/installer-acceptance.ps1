@@ -215,10 +215,25 @@ if ($installed) {
       } else { Result "[$Scenario] Diagnostic report exported, redacted" 'FAIL' "no file: $file" }
     } catch { Result "[$Scenario] Diagnostic report exported, redacted" 'FAIL' $_.Exception.Message }
   } else {
+    # DevTools not reachable (some WebView2 versions ignore the port argument): read the window's
+    # text through Windows UI Automation instead, as a screen reader does.
+    $uiText = ''
+    for ($i = 0; $i -lt 10 -and -not $app.HasExited; $i++) {
+      $win = Get-TopWindows | Where-Object { $_.Pid -eq $app.Id -and $_.Name -match 'INFINITE AI' } | Select-Object -First 1
+      if ($win) { $uiText = (Get-Texts $win.Element) -join ' / ' }
+      if ($uiText -match 'Welcome to INFINITE AI|What are we building|Start setup|Workspace') { break }
+      Start-Sleep 3
+    }
+    $uiText | Set-Content (Join-Path $script:Out "$Scenario-app-uia.txt") -Encoding UTF8
+    if ($uiText -match 'Welcome to INFINITE AI|What are we building|Start setup|Workspace') {
+      Result "[$Scenario] App opens and shows its interface" 'PASS' ("read through UI Automation (DevTools: $err) - " + $uiText.Substring(0, [Math]::Min(200, $uiText.Length)))
+      Result "[$Scenario] Diagnostic report exported, redacted" 'NOT TESTED' 'needs DevTools, not reachable with this WebView2 version'
+    } else {
     $wins = (Get-TopWindows | Where-Object { $_.Pid -eq $app.Id } | ForEach-Object Name) -join ', '
-    Result "[$Scenario] App opens and shows its interface" 'FAIL' "$err; windows: $wins"
+    Result "[$Scenario] App opens and shows its interface" 'FAIL' "$err; windows: $wins; UI text: $uiText"
     $se = Join-Path $DataDir 'logs\startup-error.log'
     if (Test-Path $se) { Copy-Item $se $script:Out }
+    }
   }
   if (-not $app.HasExited) {
     # Closing the window like a user (the app may keep a tray/background process; stop by PID only).
