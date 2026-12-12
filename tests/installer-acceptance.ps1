@@ -112,6 +112,31 @@ if ($Scenario -eq 'upgrade') {
   $before | Set-Content (Join-Path $script:Out 'data-before.txt')
 }
 
+# ---- Silent update from the previous version (what the in-app updater runs) ---------------------
+# 0.3.33 left setup\setup-components.ps1 in the install folder; updates overwrite files but do not
+# delete them, so from 0.3.35 the installer removes it.
+if ($Scenario -eq 'silent-update') {
+  $prev = Join-Path $work 'previous.exe'
+  Invoke-WebRequest -Uri "https://github.com/$Repo/releases/download/$PreviousTag/Infinite-AI-Setup.exe" -OutFile $prev -UseBasicParsing
+  $env:INFINITE_AI_DOCKER_WAIT_MINUTES = '1'
+  $p = Start-Process -FilePath $prev -ArgumentList '/S' -Wait -PassThru
+  Remove-Item Env:\INFINITE_AI_DOCKER_WAIT_MINUTES
+  $left = Join-Path (Split-Path $Exe) 'setup\setup-components.ps1'
+  $before = Test-Path $left
+  Log "previous $PreviousTag installed (exit $($p.ExitCode)), version $((& $Exe --print-version | Out-String).Trim()), leftover present: $before"
+  $q = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru
+  $v = (& $Exe --print-version | Out-String).Trim()
+  $after = Test-Path $left
+  $il = Join-Path $DataDir 'logs\install.log'
+  $logText = if (Test-Path $il) { Get-Content $il -Raw } else { '' }
+  if (Test-Path $il) { Copy-Item $il $script:Out }
+  $ok = ($q.ExitCode -eq 0) -and (-not $ExpectVersion -or $v -eq $ExpectVersion) -and $before -and -not $after -and ($logText -match 'removed setup')
+  Result "[silent-update] Silent update from $PreviousTag; old setup script removed" $(if ($ok) { 'PASS' } else { 'FAIL' }) "exit $($q.ExitCode), version $v, leftover before $before, after $after"
+  $script:Results | Format-Table -AutoSize | Out-String -Width 300 | Write-Host
+  if (@($script:Results | Where-Object Result -eq 'FAIL').Count -gt 0) { exit 1 }
+  exit 0
+}
+
 # ---- Standard (non-administrator) Windows account --------------------------------------------------
 # A throw-away local account on this throw-away VM. The installer runs as that user, silently (a
 # wizard cannot be clicked in another user's session), and must install into that user's profile

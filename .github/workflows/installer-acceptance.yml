@@ -23,6 +23,7 @@ jobs:
           - { os: windows-2025, scenario: interrupted }
           - { os: windows-2022, scenario: offline }
           - { os: windows-2025, scenario: standard-user }
+          - { os: windows-2022, scenario: silent-update }
           # The current public installer, for comparison (reproduces what customers get today).
           - { os: windows-11-arm, scenario: fresh, src: public }
           - { os: windows-2025, scenario: fresh, src: public }
